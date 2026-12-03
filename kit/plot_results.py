@@ -81,16 +81,21 @@ def plot_sweep():
 
 def label_of(name):
     if name == "base":
-        return "Base model", 0, (0, 0)
-    if name.endswith("_ft_plain"):
-        return "Plain fine-tune", 1, (0, 0)
+        return "Base model", 0, (0, 0, 0)
+    m = re.search(r"_ft_plain(?:_s(\d+))?$", name)
+    if m:
+        s = f" (seed {m.group(1)})" if m.group(1) else ""
+        return "Plain fine-tune" + s, 1, (0, 0, int(m.group(1) or 0))
     m = re.search(r"_posthoc_L(\d+)_c(-?[\d.]+)$", name)
     if m:
-        return f"Post-hoc {float(m.group(2)):+g}", 2, (int(m.group(1)), abs(float(m.group(2))))
-    m = re.search(r"_prev_L(\d+)_c(-?[\d.]+)$", name)
+        return (f"Post-hoc\nL{m.group(1)} {float(m.group(2)):+g}", 2,
+                (int(m.group(1)), abs(float(m.group(2))), 0))
+    m = re.search(r"_prev_L(\d+)_c(-?[\d.]+)(?:_s(\d+))?$", name)
     if m:
-        return f"Preventative\nL{m.group(1)} {float(m.group(2)):+g}", 3, (int(m.group(1)), float(m.group(2)))
-    return name, 4, (0, 0)
+        s = f" s{m.group(3)}" if m.group(3) else ""
+        return (f"Preventative\nL{m.group(1)} {float(m.group(2)):+g}{s}", 3,
+                (int(m.group(1)), float(m.group(2)), int(m.group(3) or 0)))
+    return name, 4, (0, 0, 0)
 
 
 def plot_ft():

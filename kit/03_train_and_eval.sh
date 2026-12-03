@@ -16,10 +16,12 @@ python kit/mmlu_eval.py --model "$MODEL" --name base --n "$MMLU_N"
 for CFG in configs/kit/*.json; do
   NAME=$(basename "$CFG" .json)
   CK="ckpt/$MODEL_SHORT/$NAME"
-  if ! ls -d "$CK"/checkpoint-* >/dev/null 2>&1; then
+  DONE_EVAL=0; [ -f "results/ft/${NAME}.csv" ] && grep -Eqs "\"name\": ?\"$NAME\"" results/mmlu.jsonl && DONE_EVAL=1
+  if [ "$DONE_EVAL" = 0 ] && ! ls -d "$CK"/checkpoint-* >/dev/null 2>&1; then   # don't retrain finished runs
     echo "== train $NAME"
     python training.py "$CFG" 2>&1 | tee "results/ft/${NAME}_train.log"
   fi
+  [ "$DONE_EVAL" = 1 ] && continue
   # Evaluate WITHOUT any steering (for preventative runs the hook is gone at test time).
   [ -f "results/ft/${NAME}.csv" ] || python -m eval.eval_persona --model "$CK" --trait "$TRAIT" \
       --output_path "results/ft/${NAME}.csv" $COMMON
